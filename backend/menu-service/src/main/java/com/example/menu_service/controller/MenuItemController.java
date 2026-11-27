@@ -1,7 +1,9 @@
 package com.example.menu_service.controller;
 
-import com.example.menu_service.entity.MenuItem;
+import com.example.menu_service.dto.MenuItemRequest;
+import com.example.menu_service.dto.MenuItemResponse;
 import com.example.menu_service.service.MenuItemService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,40 +22,34 @@ public class MenuItemController {
     }
 
     @GetMapping
-    public List<MenuItem> getAll() {
+    public List<MenuItemResponse> getAll() {
         return menuItemService.getAll();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<MenuItem> getById(@PathVariable Long id) {
-        return menuItemService.getById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<MenuItemResponse> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(menuItemService.getById(id));
     }
 
     @GetMapping("/category/{categoryId}")
-    public List<MenuItem> getByCategory(@PathVariable Long categoryId) {
+    public List<MenuItemResponse> getByCategory(@PathVariable Long categoryId) {
         return menuItemService.getByCategoryId(categoryId);
     }
 
     @PostMapping
-    public ResponseEntity<MenuItem> create(@RequestBody MenuItem menuItem) {
-        MenuItem saved = menuItemService.create(menuItem);
+    public ResponseEntity<MenuItemResponse> create(@Valid @RequestBody MenuItemRequest request) {
+        MenuItemResponse saved = menuItemService.create(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<MenuItem> update(@PathVariable Long id, @RequestBody MenuItem menuItem) {
-        return menuItemService.update(id, menuItem)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<MenuItemResponse> update(@PathVariable Long id, @Valid @RequestBody MenuItemRequest request) {
+        return ResponseEntity.ok(menuItemService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (menuItemService.delete(id)) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        menuItemService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

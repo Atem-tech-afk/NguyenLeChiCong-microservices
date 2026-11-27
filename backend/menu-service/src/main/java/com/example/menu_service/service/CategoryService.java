@@ -1,11 +1,14 @@
 package com.example.menu_service.service;
 
+import com.example.menu_service.dto.CategoryRequest;
+import com.example.menu_service.dto.CategoryResponse;
 import com.example.menu_service.entity.Category;
+import com.example.menu_service.exception.ResourceNotFoundException;
 import com.example.menu_service.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class CategoryService {
@@ -16,32 +19,42 @@ public class CategoryService {
         this.categoryRepository = categoryRepository;
     }
 
-    public List<Category> getAll() {
-        return categoryRepository.findAll();
+    public CategoryResponse toResponse(Category category) {
+        return new CategoryResponse(category.getId(), category.getName(), category.getDescription());
     }
 
-    public Optional<Category> getById(Long id) {
-        return categoryRepository.findById(id);
+    public List<CategoryResponse> getAll() {
+        return categoryRepository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public Category create(Category category) {
-        category.setId(null);
-        return categoryRepository.save(category);
+    public CategoryResponse getById(Long id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục với mã ID: " + id));
+        return toResponse(category);
     }
 
-    public Optional<Category> update(Long id, Category categoryDetails) {
-        return categoryRepository.findById(id).map(existing -> {
-            existing.setName(categoryDetails.getName());
-            existing.setDescription(categoryDetails.getDescription());
-            return categoryRepository.save(existing);
-        });
+    @Transactional
+    public CategoryResponse create(CategoryRequest request) {
+        Category category = new Category(null, request.name(), request.description());
+        Category saved = categoryRepository.save(category);
+        return toResponse(saved);
     }
 
-    public boolean delete(Long id) {
-        if (categoryRepository.existsById(id)) {
-            categoryRepository.deleteById(id);
-            return true;
+    @Transactional
+    public CategoryResponse update(Long id, CategoryRequest request) {
+        Category existing = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục với mã ID: " + id));
+        existing.setName(request.name());
+        existing.setDescription(request.description());
+        Category saved = categoryRepository.save(existing);
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        if (!categoryRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Không tìm thấy danh mục với mã ID: " + id);
         }
-        return false;
+        categoryRepository.deleteById(id);
     }
 }

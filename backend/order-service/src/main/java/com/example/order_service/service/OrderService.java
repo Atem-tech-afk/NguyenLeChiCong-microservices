@@ -1,70 +1,133 @@
 package com.example.order_service.service;
 
+import com.example.order_service.client.ProductClient;
+import com.example.order_service.dto.*;
 import com.example.order_service.entity.Order;
 import com.example.order_service.entity.OrderItem;
+import com.example.order_service.exception.ResourceNotFoundException;
 import com.example.order_service.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class OrderService {
 
     private final OrderRepository orderRepository;
+    private final ProductClient productClient;
 
-    public OrderService(OrderRepository orderRepository) {
+    public OrderService(OrderRepository orderRepository, ProductClient productClient) {
         this.orderRepository = orderRepository;
+        this.productClient = productClient;
     }
 
-    public List<Order> getAll() {
-        return orderRepository.findAll();
-    }
-
-    public Optional<Order> getById(Long id) {
-        return orderRepository.findById(id);
-    }
-
-    public Optional<Order> getByOrderCode(String orderCode) {
-        return orderRepository.findByOrderCode(orderCode);
-    }
-
-    @Transactional
-    public Order create(Order order) {
-        order.setId(null);
-        BigDecimal total = BigDecimal.ZERO;
-
+    public OrderResponse toResponse(Order order) {
+        List<OrderItemResponse> itemResponses = new ArrayList<>();
         if (order.getItems() != null) {
             for (OrderItem item : order.getItems()) {
-                item.setId(null);
-                item.setOrder(order);
-                if (item.getUnitPrice() != null && item.getQuantity() != null) {
-                    BigDecimal subtotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
-                    item.setSubtotal(subtotal);
-                    total = total.add(subtotal);
-                }
+                itemResponses.add(new OrderItemResponse(
+                        item.getId(),
+                        item.getMenuItemId(),
+                        item.getItemName(),
+                        item.getQuantity(),
+                        item.getUnitPrice(),
+                        item.getSubtotal()
+                ));
             }
         }
-        order.setTotalAmount(total);
-        return orderRepository.save(order);
+        return new OrderResponse(
+                order.getId(),
+                order.getOrderCode(),
+                order.getCustomerName(),
+                order.getCustomerPhone(),
+                order.getOrderDate(),
+                order.getStatus(),
+                order.getTotalAmount(),
+                itemResponses
+        );
     }
 
-    @Transactional
-    public Optional<Order> updateStatus(Long id, String status) {
-        return orderRepository.findById(id).map(existing -> {
-            existing.setStatus(status);
-            return orderRepository.save(existing);
-        });
+    public List<OrderResponse> getAll() {
+        return orderRepository.findAll().stream().map(this::toResponse).toList();
     }
 
+    public OrderResponse getById(Long id) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với mã ID: " + id));
+        return toResponse(order);
+    }
+
+    public OrderResponse getByOrderCode(String orderCode) {
+        Order order = orderRepository.findByOrderCode(orderCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với mã: " + orderCode));
+        return toResponse(order);
+    }
+
+    /**
+     * Quy trình tạo đơn hàng chuẩn Lab 03:
+     * 1. Tiếp nhận danh sách sản phẩm và số lượng từ Request DTO.
+     * 2. Gọi Menu Service thông qua ProductClient để kiểm tra và lấy đơn giá thực tế.
+     * 3. Tính thành tiền và tổng tiền.
+     * 4. Lưu Order & OrderItems vào CSDL.
+     * 5. Trả về kết quả qua OrderResponse DTO.
+     */
     @Transactional
-    public boolean delete(Long id) {
-        if (orderRepository.existsById(id)) {
-            orderRepository.deleteById(id);
-            return true;
+    public OrderResponse createOrder(OrderRequest request) {
+        Order order = new Order();
+        order.setCustomerName(request.customerName());
+        order.setCustomerPhone(request.customerPhone());
+        order.setOrderDate(LocalDateTime.now());
+        order.setStatus("PENDING");
+        order.setOrderCode("ORD-" + System.currentTimeMillis());
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        List<OrderItem> orderItems = new ArrayList<>();
+
+        for (OrderItemRequest itemReq : request.items()) {
+            // Gọi Product Service (Menu Service) kiểm tra và lấy giá
+            ProductResponse product = productClient.getById(itemReq.menuItemId());
+
+            BigDecimal unitPrice = product.price();
+            BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity()));
+            totalAmount = totalAmount.add(subtotal);
+
+            OrderItem orderItem = new OrderItem(
+                    null,
+                    product.id(),
+                    product.name(),
+                    itemReq.quantity(),
+                    unitPrice,
+                    subtotal,
+                    order
+            );
+            orderItems.add(orderItem);
         }
-        return false;
+
+        order.setItems(orderItems);
+        order.setTotalAmount(totalAmount);
+
+        Order saved = orderRepository.save(order);
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public OrderResponse updateStatus(Long id, String status) {
+        Order existing = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với mã ID: " + id));
+        existing.setStatus(status);
+        Order saved = orderRepository.save(existing);
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        if (!orderRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Không tìm thấy đơn hàng với mã ID: " + id);
+        }
+        orderRepository.deleteById(id);
     }
 }
