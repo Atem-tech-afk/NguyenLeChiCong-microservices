@@ -1,4 +1,4 @@
-package com.example.inventory_service.controller;
+﻿package com.example.inventory_service.controller;
 
 import com.example.inventory_service.entity.Ingredient;
 import com.example.inventory_service.entity.InventoryTransaction;
@@ -13,7 +13,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/inventory")
-@CrossOrigin(origins = "*")
 public class InventoryController {
 
     private final InventoryService inventoryService;

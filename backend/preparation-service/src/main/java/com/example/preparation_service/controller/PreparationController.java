@@ -1,4 +1,4 @@
-package com.example.preparation_service.controller;
+﻿package com.example.preparation_service.controller;
 
 import com.example.preparation_service.entity.PreparationTicket;
 import com.example.preparation_service.service.PreparationService;
@@ -11,7 +11,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/preparations")
-@CrossOrigin(origins = "*")
 public class PreparationController {
 
     private final PreparationService preparationService;

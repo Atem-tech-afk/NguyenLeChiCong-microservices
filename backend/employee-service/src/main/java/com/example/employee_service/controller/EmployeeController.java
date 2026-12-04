@@ -1,4 +1,4 @@
-package com.example.employee_service.controller;
+﻿package com.example.employee_service.controller;
 
 import com.example.employee_service.entity.Employee;
 import com.example.employee_service.entity.WorkShift;
@@ -14,7 +14,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/employees")
-@CrossOrigin(origins = "*")
 public class EmployeeController {
 
     private final EmployeeService employeeService;

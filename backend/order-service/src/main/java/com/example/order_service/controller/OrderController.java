@@ -16,7 +16,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/orders")
-@CrossOrigin(origins = "*")
 public class OrderController {
 
     private final OrderService orderService;
@@ -96,11 +95,7 @@ public class OrderController {
 
     @GetMapping("/product/{id}")
     public ResponseEntity<ProductResponse> getProductFromMenuService(@PathVariable Long id) {
-        ProductResponse res = menuClient.get()
-                .uri("/api/menu-items/{id}", id)
-                .retrieve()
-                .body(ProductResponse.class);
-        return ResponseEntity.ok(res);
+        return ResponseEntity.ok(orderService.getProduct(id));
     }
 
     @GetMapping("/customer-by-phone/{phone}")

@@ -67,6 +67,10 @@ public class OrderService {
         return toResponse(order);
     }
 
+    public ProductResponse getProduct(Long productId) {
+        return productClient.getById(productId);
+    }
+
     /**
      * Quy trình tạo đơn hàng chuẩn Lab 03:
      * 1. Tiếp nhận danh sách sản phẩm và số lượng từ Request DTO.

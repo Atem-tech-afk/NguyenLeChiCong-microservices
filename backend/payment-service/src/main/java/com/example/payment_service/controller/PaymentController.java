@@ -1,4 +1,4 @@
-package com.example.payment_service.controller;
+﻿package com.example.payment_service.controller;
 
 import com.example.payment_service.entity.Payment;
 import com.example.payment_service.entity.ShiftClosing;
@@ -12,7 +12,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/payments")
-@CrossOrigin(origins = "*")
 public class PaymentController {
 
     private final PaymentService paymentService;

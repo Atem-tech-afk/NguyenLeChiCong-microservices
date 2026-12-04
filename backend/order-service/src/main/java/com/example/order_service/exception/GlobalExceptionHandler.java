@@ -6,6 +6,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.util.HashMap;
@@ -51,6 +52,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(Map.of("message", "Không tìm thấy dữ liệu tại Service phụ thuộc"));
+    }
+
+    // Xử lý khi Service phụ thuộc trả về lỗi không mong đợi (502 Bad Gateway)
+    @ExceptionHandler(HttpServerErrorException.class)
+    public ResponseEntity<Map<String, String>> handleRemoteServerError(HttpServerErrorException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("message", "Service phụ thuộc trả về lỗi không mong đợi"));
     }
 
     // Xử lý các lỗi ngoại lệ chung khác (500)

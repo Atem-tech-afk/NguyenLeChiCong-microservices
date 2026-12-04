@@ -1,4 +1,4 @@
-package com.example.customer_service.controller;
+﻿package com.example.customer_service.controller;
 
 import com.example.customer_service.entity.Customer;
 import com.example.customer_service.service.CustomerService;
@@ -11,7 +11,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/customers")
-@CrossOrigin(origins = "*")
 public class CustomerController {
 
     private final CustomerService customerService;
