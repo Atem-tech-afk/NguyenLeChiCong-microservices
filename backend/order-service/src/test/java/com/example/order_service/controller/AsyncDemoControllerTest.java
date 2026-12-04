@@ -10,6 +10,7 @@ import org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,9 +27,18 @@ class AsyncDemoControllerTest {
     private MockMvc mockMvc;
 
     @Test
-    void createOrder_sendsMessageToRabbitMQAndConsumesAsync() throws Exception {
+    void createOrder_sendsJsonDtoToRabbitMQAndConsumesAsync() throws Exception {
+        String jsonBody = """
+                {
+                  "to": "khachhang@example.com",
+                  "subject": "Xác nhận đơn hàng #101",
+                  "body": "Đơn hàng của bạn đang được xử lý"
+                }
+                """;
         long start = System.currentTimeMillis();
-        mockMvc.perform(post("/api/demo/order"))
+        mockMvc.perform(post("/api/demo/order")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
                 .andExpect(status().isOk())
                 .andExpect(content().string("Đặt hàng thành công"));
         long elapsed = System.currentTimeMillis() - start;
