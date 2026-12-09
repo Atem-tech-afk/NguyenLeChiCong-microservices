@@ -5,6 +5,7 @@ import com.example.order_service.dto.*;
 import com.example.order_service.entity.Order;
 import com.example.order_service.entity.OrderItem;
 import com.example.order_service.exception.ResourceNotFoundException;
+import com.example.order_service.messaging.OrderInventoryProducer;
 import com.example.order_service.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +20,16 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final ProductClient productClient;
+    private final OrderInventoryProducer orderInventoryProducer;
 
-    public OrderService(OrderRepository orderRepository, ProductClient productClient) {
+    public OrderService(
+            OrderRepository orderRepository,
+            ProductClient productClient,
+            OrderInventoryProducer orderInventoryProducer
+    ) {
         this.orderRepository = orderRepository;
         this.productClient = productClient;
+        this.orderInventoryProducer = orderInventoryProducer;
     }
 
     public OrderResponse toResponse(Order order) {
@@ -115,6 +122,22 @@ public class OrderService {
         order.setTotalAmount(totalAmount);
 
         Order saved = orderRepository.save(order);
+
+        List<OrderInventoryMessage.OrderInventoryItem> inventoryItems = saved.getItems().stream()
+                .map(item -> new OrderInventoryMessage.OrderInventoryItem(
+                        null,
+                        item.getMenuItemId(),
+                        item.getItemName(),
+                        item.getQuantity()
+                ))
+                .toList();
+
+        orderInventoryProducer.sendInventoryDeductMessage(new OrderInventoryMessage(
+                saved.getId(),
+                saved.getOrderCode(),
+                inventoryItems
+        ));
+
         return toResponse(saved);
     }
 

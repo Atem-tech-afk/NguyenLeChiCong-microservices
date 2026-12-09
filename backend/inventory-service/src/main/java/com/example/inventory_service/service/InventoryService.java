@@ -1,5 +1,6 @@
 package com.example.inventory_service.service;
 
+import com.example.inventory_service.dto.OrderInventoryMessage;
 import com.example.inventory_service.entity.Ingredient;
 import com.example.inventory_service.entity.InventoryTransaction;
 import com.example.inventory_service.repository.IngredientRepository;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -141,5 +143,44 @@ public class InventoryService {
 
     public List<InventoryTransaction> getTransactionsByOrder(Long orderId) {
         return transactionRepository.findByOrderId(orderId);
+    }
+
+    @Transactional
+    public List<InventoryTransaction> processOrderInventory(OrderInventoryMessage message) {
+        if (message == null || message.orderId() == null || message.orderId() <= 0) {
+            throw new IllegalArgumentException("Thông điệp không hợp lệ: thiếu hoặc sai orderId");
+        }
+        if (message.items() == null || message.items().isEmpty()) {
+            throw new IllegalArgumentException("Thông điệp không hợp lệ: danh sách sản phẩm rỗng (orderId=" + message.orderId() + ")");
+        }
+
+        List<InventoryTransaction> transactions = new ArrayList<>();
+        String orderLabel = (message.orderCode() != null && !message.orderCode().isBlank())
+                ? message.orderCode()
+                : "#" + message.orderId();
+
+        for (OrderInventoryMessage.OrderInventoryItem item : message.items()) {
+            if (item == null) {
+                throw new IllegalArgumentException("Thông điệp không hợp lệ: phần tử sản phẩm bị null");
+            }
+            if (item.quantity() == null || item.quantity() <= 0) {
+                throw new IllegalArgumentException("Thông điệp không hợp lệ: số lượng phải lớn hơn 0");
+            }
+            Long targetIngredientId = item.ingredientId() != null ? item.ingredientId() : item.menuItemId();
+            if (targetIngredientId == null || targetIngredientId <= 0) {
+                throw new IllegalArgumentException("Thông điệp không hợp lệ: thiếu ingredientId/menuItemId hợp lệ");
+            }
+
+            String reason = "Xuất kho cho đơn hàng " + orderLabel
+                    + (item.itemName() != null && !item.itemName().isBlank() ? " (" + item.itemName() + ")" : "");
+            InventoryTransaction tx = exportStock(
+                    targetIngredientId,
+                    BigDecimal.valueOf(item.quantity()),
+                    message.orderId(),
+                    reason
+            );
+            transactions.add(tx);
+        }
+        return transactions;
     }
 }

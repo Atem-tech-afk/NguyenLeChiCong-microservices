@@ -1,8 +1,10 @@
 package com.example.order_service.controller;
 
+import com.example.order_service.dto.OrderInventoryMessage;
 import com.example.order_service.dto.OrderRequest;
 import com.example.order_service.dto.OrderResponse;
 import com.example.order_service.dto.ProductResponse;
+import com.example.order_service.messaging.OrderInventoryProducer;
 import com.example.order_service.service.OrderService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +21,7 @@ import java.util.Map;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderInventoryProducer orderInventoryProducer;
     private final RestClient menuClient;
     private final RestClient customerClient;
     private final RestClient preparationClient;
@@ -26,6 +29,7 @@ public class OrderController {
 
     public OrderController(
             OrderService orderService,
+            OrderInventoryProducer orderInventoryProducer,
             RestClient.Builder builder,
             @Value("${services.product.url:http://localhost:8081}") String productUrl,
             @Value("${services.customer.url:http://localhost:8083}") String customerUrl,
@@ -33,6 +37,7 @@ public class OrderController {
             @Value("${services.payment.url:http://localhost:8086}") String paymentUrl
     ) {
         this.orderService = orderService;
+        this.orderInventoryProducer = orderInventoryProducer;
         this.menuClient = builder.baseUrl(productUrl).build();
         this.customerClient = builder.baseUrl(customerUrl).build();
         this.preparationClient = builder.baseUrl(preparationUrl).build();
@@ -154,5 +159,15 @@ public class OrderController {
 
         orderService.updateStatus(id, "PAID");
         return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Endpoint phục vụ kiểm thử gửi OrderInventoryMessage (kể cả dữ liệu hợp lệ hoặc không hợp lệ)
+     * qua RabbitMQ tới inventory-service (Lab 04 - Câu D).
+     */
+    @PostMapping("/inventory-test")
+    public ResponseEntity<String> sendInventoryTestMessage(@RequestBody OrderInventoryMessage message) {
+        orderInventoryProducer.sendInventoryDeductMessage(message);
+        return ResponseEntity.ok("Đã gửi message xử lý tồn kho qua RabbitMQ");
     }
 }
