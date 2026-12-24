@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Entity ánh xạ bảng payments lưu thông tin giao dịch thanh toán.
+ */
 @Entity
 @Table(name = "payments")
 public class Payment {
@@ -37,10 +40,12 @@ public class Payment {
 
     private LocalDateTime createdAt;
 
+    /** Khởi tạo giao dịch mặc định với thời gian tạo hiện tại. */
     public Payment() {
         this.createdAt = LocalDateTime.now();
     }
 
+    /** Khởi tạo đầy đủ thông tin giao dịch thanh toán. */
     public Payment(Long id, String paymentCode, Long orderId, String orderCode, BigDecimal amount, String paymentMethod, String status, String transactionReference, Long cashierId) {
         this.id = id;
         this.paymentCode = paymentCode;
@@ -54,6 +59,7 @@ public class Payment {
         this.createdAt = LocalDateTime.now();
     }
 
+    /** Tự động gán thời gian tạo và mã thanh toán trước khi lưu vào cơ sở dữ liệu. */
     @PrePersist
     public void prePersist() {
         if (this.createdAt == null) {

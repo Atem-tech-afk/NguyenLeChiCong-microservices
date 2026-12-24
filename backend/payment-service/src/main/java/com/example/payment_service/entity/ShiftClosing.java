@@ -5,6 +5,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * Entity ánh xạ bảng shift_closings lưu biên bản chốt ca của thu ngân.
+ */
 @Entity
 @Table(name = "shift_closings")
 public class ShiftClosing {
@@ -38,11 +41,13 @@ public class ShiftClosing {
 
     private LocalDateTime closedAt;
 
+    /** Khởi tạo biên bản chốt ca mặc định theo ngày và giờ hiện tại. */
     public ShiftClosing() {
         this.shiftDate = LocalDate.now();
         this.closedAt = LocalDateTime.now();
     }
 
+    /** Khởi tạo biên bản chốt ca với đầy đủ số liệu doanh thu và ghi chú. */
     public ShiftClosing(Long id, Long cashierId, String cashierName, LocalDate shiftDate, Integer totalOrders, BigDecimal totalCash, BigDecimal totalBanking, BigDecimal totalAmount, String closingNote) {
         this.id = id;
         this.cashierId = cashierId;
@@ -56,6 +61,7 @@ public class ShiftClosing {
         this.closedAt = LocalDateTime.now();
     }
 
+    /** Đảm bảo ngày chốt ca và thời gian đóng ca được gán trước khi lưu. */
     @PrePersist
     public void prePersist() {
         if (this.shiftDate == null) {

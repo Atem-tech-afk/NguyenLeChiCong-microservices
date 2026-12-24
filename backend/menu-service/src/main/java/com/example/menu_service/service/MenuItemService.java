@@ -7,11 +7,16 @@ import com.example.menu_service.entity.MenuItem;
 import com.example.menu_service.exception.ResourceNotFoundException;
 import com.example.menu_service.repository.CategoryRepository;
 import com.example.menu_service.repository.MenuItemRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Service quản lý Món ăn/Đồ uống trong thực đơn (menu-service).
+ */
 @Service
 public class MenuItemService {
 
@@ -23,6 +28,7 @@ public class MenuItemService {
         this.categoryRepository = categoryRepository;
     }
 
+    /** Chuyển đổi Entity MenuItem sang DTO MenuItemResponse kèm thông tin danh mục. */
     public MenuItemResponse toResponse(MenuItem item) {
         Long categoryId = item.getCategory() != null ? item.getCategory().getId() : null;
         String categoryName = item.getCategory() != null ? item.getCategory().getName() : null;
@@ -38,6 +44,7 @@ public class MenuItemService {
         );
     }
 
+    /** Lấy toàn bộ danh sách món ăn. */
     public List<MenuItemResponse> getAll() {
         return menuItemRepository.findAll()
                 .stream()
@@ -45,12 +52,14 @@ public class MenuItemService {
                 .toList();
     }
 
+    /** Lấy chi tiết món ăn theo ID; ném ResourceNotFoundException nếu không tìm thấy. */
     public MenuItemResponse getById(Long id) {
         MenuItem item = menuItemRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món với mã ID: " + id));
         return toResponse(item);
     }
 
+    /** Lọc danh sách món ăn theo ID danh mục. */
     public List<MenuItemResponse> getByCategoryId(Long categoryId) {
         return menuItemRepository.findByCategoryId(categoryId)
                 .stream()
@@ -58,6 +67,14 @@ public class MenuItemService {
                 .toList();
     }
 
+    /** Tìm kiếm món ăn theo từ khóa, lọc theo danh mục/trạng thái mở bán và phân trang. */
+    public Page<MenuItemResponse> search(String keyword, Long categoryId, Boolean available, Pageable pageable) {
+        String normalizedKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
+        return menuItemRepository.search(normalizedKeyword, categoryId, available, pageable)
+                .map(this::toResponse);
+    }
+
+    /** Tạo món ăn mới và gán danh mục tương ứng. */
     @Transactional
     public MenuItemResponse create(MenuItemRequest request) {
         Category category = null;
@@ -79,6 +96,7 @@ public class MenuItemService {
         return toResponse(saved);
     }
 
+    /** Cập nhật thông tin món ăn theo ID. */
     @Transactional
     public MenuItemResponse update(Long id, MenuItemRequest request) {
         MenuItem existing = menuItemRepository.findById(id)
@@ -102,6 +120,7 @@ public class MenuItemService {
         return toResponse(saved);
     }
 
+    /** Xóa món ăn theo ID. */
     @Transactional
     public void delete(Long id) {
         if (!menuItemRepository.existsById(id)) {

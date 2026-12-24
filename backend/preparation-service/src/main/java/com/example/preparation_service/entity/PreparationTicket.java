@@ -3,6 +3,9 @@ package com.example.preparation_service.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * Entity ánh xạ bảng preparation_tickets lưu thông tin phiếu pha chế tại quầy Barista.
+ */
 @Entity
 @Table(name = "preparation_tickets")
 public class PreparationTicket {
@@ -35,10 +38,12 @@ public class PreparationTicket {
     private LocalDateTime startTime;
     private LocalDateTime completedTime;
 
+    /** Khởi tạo phiếu pha chế mặc định với thời gian tiếp nhận hiện tại. */
     public PreparationTicket() {
         this.receivedTime = LocalDateTime.now();
     }
 
+    /** Khởi tạo đầy đủ thông tin phiếu pha chế. */
     public PreparationTicket(Long id, Long orderId, String orderCode, String itemsSummary, String status, Long baristaId, String baristaName, String note) {
         this.id = id;
         this.orderId = orderId;
@@ -51,6 +56,7 @@ public class PreparationTicket {
         this.receivedTime = LocalDateTime.now();
     }
 
+    /** Tự động gán thời gian tiếp nhận và trạng thái mặc định WAITING trước khi lưu. */
     @PrePersist
     public void prePersist() {
         if (this.receivedTime == null) {

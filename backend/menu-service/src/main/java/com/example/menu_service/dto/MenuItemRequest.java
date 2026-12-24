@@ -3,6 +3,9 @@ package com.example.menu_service.dto;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
+/**
+ * DTO nhận dữ liệu tạo mới hoặc cập nhật món trong thực đơn.
+ */
 public record MenuItemRequest(
     @NotBlank(message = "Tên món không được để trống")
     @Size(max = 150, message = "Tên món tối đa 150 ký tự")

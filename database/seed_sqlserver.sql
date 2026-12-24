@@ -4,6 +4,9 @@
 -- ==============================================================
 
 -- 1. ORDER SERVICE (order_db)
+IF DB_ID('order_db') IS NULL
+    CREATE DATABASE order_db;
+GO
 USE order_db;
 GO
 
@@ -67,6 +70,9 @@ END;
 GO
 
 -- 2. PREPARATION SERVICE (preparation_db)
+IF DB_ID('preparation_db') IS NULL
+    CREATE DATABASE preparation_db;
+GO
 USE preparation_db;
 GO
 
@@ -107,6 +113,9 @@ END;
 GO
 
 -- 3. PAYMENT SERVICE (payment_db)
+IF DB_ID('payment_db') IS NULL
+    CREATE DATABASE payment_db;
+GO
 USE payment_db;
 GO
 

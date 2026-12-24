@@ -11,6 +11,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Service quản lý Giao dịch thanh toán, Hoàn tiền và Chốt ca (payment-service).
+ */
 @Service
 public class PaymentService {
 
@@ -22,18 +25,22 @@ public class PaymentService {
         this.shiftClosingRepository = shiftClosingRepository;
     }
 
+    /** Lấy toàn bộ danh sách giao dịch thanh toán. */
     public List<Payment> getAllPayments() {
         return paymentRepository.findAll();
     }
 
+    /** Tìm giao dịch thanh toán theo ID. */
     public Optional<Payment> getPaymentById(Long id) {
         return paymentRepository.findById(id);
     }
 
+    /** Lấy danh sách giao dịch thanh toán của một đơn hàng. */
     public List<Payment> getPaymentsByOrderId(Long orderId) {
         return paymentRepository.findByOrderId(orderId);
     }
 
+    /** Xử lý ghi nhận thanh toán mới (tự sinh mã PAY-... và mặc định trạng thái SUCCESS nếu thiếu). */
     @Transactional
     public Payment processPayment(Payment payment) {
         payment.setId(null);
@@ -47,6 +54,7 @@ public class PaymentService {
         return paymentRepository.save(payment);
     }
 
+    /** Hoàn tiền cho giao dịch theo ID và lưu kèm lý do hoàn tiền. */
     @Transactional
     public Optional<Payment> refundPayment(Long id, String reason) {
         return paymentRepository.findById(id).map(payment -> {
@@ -58,6 +66,7 @@ public class PaymentService {
         });
     }
 
+    /** Ghi nhận biên bản chốt ca cuối ngày/ca làm việc. */
     @Transactional
     public ShiftClosing recordShiftClosing(ShiftClosing shiftClosing) {
         shiftClosing.setId(null);
@@ -65,6 +74,7 @@ public class PaymentService {
         return shiftClosingRepository.save(shiftClosing);
     }
 
+    /** Lấy lịch sử toàn bộ các lần chốt ca. */
     public List<ShiftClosing> getAllShiftClosings() {
         return shiftClosingRepository.findAll();
     }
