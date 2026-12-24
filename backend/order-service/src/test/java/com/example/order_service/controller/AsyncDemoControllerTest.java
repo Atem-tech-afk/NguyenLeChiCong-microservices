@@ -18,6 +18,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Kiểm thử tích hợp cho {@link AsyncDemoController} và luồng gửi/nhận email bất đồng bộ qua RabbitMQ.
+ */
 @WebMvcTest(AsyncDemoController.class)
 @Import({RabbitMQConfig.class, EmailProducer.class, EmailConsumer.class, EmailService.class})
 @ImportAutoConfiguration(RabbitAutoConfiguration.class)

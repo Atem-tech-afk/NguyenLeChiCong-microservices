@@ -7,6 +7,8 @@ import com.example.order_service.entity.OrderItem;
 import com.example.order_service.exception.ResourceNotFoundException;
 import com.example.order_service.messaging.OrderInventoryProducer;
 import com.example.order_service.repository.OrderRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +17,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Service xử lý nghiệp vụ Đơn hàng, gọi đồng bộ menu-service và gửi message RabbitMQ (order-service).
+ */
 @Service
 public class OrderService {
 
@@ -32,6 +37,7 @@ public class OrderService {
         this.orderInventoryProducer = orderInventoryProducer;
     }
 
+    /** Chuyển đổi Entity Order và danh sách OrderItem sang DTO OrderResponse. */
     public OrderResponse toResponse(Order order) {
         List<OrderItemResponse> itemResponses = new ArrayList<>();
         if (order.getItems() != null) {
@@ -58,22 +64,34 @@ public class OrderService {
         );
     }
 
+    /** Lấy toàn bộ danh sách đơn hàng. */
     public List<OrderResponse> getAll() {
         return orderRepository.findAll().stream().map(this::toResponse).toList();
     }
 
+    /** Tìm kiếm đơn hàng theo từ khóa, lọc theo trạng thái và phân trang. */
+    public Page<OrderResponse> search(String keyword, String status, Pageable pageable) {
+        String normalizedKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
+        String normalizedStatus = (status != null && !status.isBlank()) ? status.trim() : null;
+        return orderRepository.search(normalizedKeyword, normalizedStatus, pageable)
+                .map(this::toResponse);
+    }
+
+    /** Lấy chi tiết đơn hàng theo ID. */
     public OrderResponse getById(Long id) {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với mã ID: " + id));
         return toResponse(order);
     }
 
+    /** Tra cứu đơn hàng theo mã đơn (orderCode). */
     public OrderResponse getByOrderCode(String orderCode) {
         Order order = orderRepository.findByOrderCode(orderCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với mã: " + orderCode));
         return toResponse(order);
     }
 
+    /** Gọi sang menu-service qua ProductClient để lấy thông tin sản phẩm theo ID. */
     public ProductResponse getProduct(Long productId) {
         return productClient.getById(productId);
     }
@@ -123,6 +141,7 @@ public class OrderService {
 
         Order saved = orderRepository.save(order);
 
+        // Đóng gói danh sách món và gửi message bất đồng bộ sang inventory-service qua RabbitMQ
         List<OrderInventoryMessage.OrderInventoryItem> inventoryItems = saved.getItems().stream()
                 .map(item -> new OrderInventoryMessage.OrderInventoryItem(
                         null,
@@ -141,6 +160,7 @@ public class OrderService {
         return toResponse(saved);
     }
 
+    /** Cập nhật trạng thái đơn hàng theo ID. */
     @Transactional
     public OrderResponse updateStatus(Long id, String status) {
         Order existing = orderRepository.findById(id)
@@ -150,6 +170,37 @@ public class OrderService {
         return toResponse(saved);
     }
 
+    /**
+     * Hủy đơn hàng theo ID và gửi message hoàn tồn kho bất đồng bộ sang inventory-service qua RabbitMQ.
+     */
+    @Transactional
+    public OrderResponse cancelOrder(Long id) {
+        Order existing = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với mã ID: " + id));
+        existing.setStatus("CANCELLED");
+        Order saved = orderRepository.save(existing);
+
+        List<OrderInventoryMessage.OrderInventoryItem> inventoryItems = saved.getItems().stream()
+                .map(item -> new OrderInventoryMessage.OrderInventoryItem(
+                        null,
+                        item.getMenuItemId(),
+                        item.getItemName(),
+                        item.getQuantity()
+                ))
+                .toList();
+
+        if (!inventoryItems.isEmpty()) {
+            orderInventoryProducer.sendInventoryRestoreMessage(new OrderInventoryMessage(
+                    saved.getId(),
+                    saved.getOrderCode(),
+                    inventoryItems
+            ));
+        }
+
+        return toResponse(saved);
+    }
+
+    /** Xóa đơn hàng theo ID. */
     @Transactional
     public void delete(Long id) {
         if (!orderRepository.existsById(id)) {

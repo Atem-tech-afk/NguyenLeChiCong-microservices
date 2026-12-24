@@ -4,6 +4,12 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+/**
+ * DTO yêu cầu chi tiết một món trong đơn hàng.
+ *
+ * @param menuItemId mã món trong thực đơn
+ * @param quantity số lượng đặt mua
+ */
 public record OrderItemRequest(
     @NotNull(message = "Mã món không được để trống")
     @Positive(message = "Mã món phải là số dương")

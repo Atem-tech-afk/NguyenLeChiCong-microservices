@@ -24,6 +24,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * Kiểm thử đơn vị cho {@link OrderService}.
+ */
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
 

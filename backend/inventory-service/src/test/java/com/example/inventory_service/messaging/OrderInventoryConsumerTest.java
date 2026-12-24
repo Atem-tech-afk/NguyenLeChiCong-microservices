@@ -17,6 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * Kiểm thử đơn vị cho OrderInventoryConsumer xử lý message tồn kho từ RabbitMQ.
+ */
 @ExtendWith(MockitoExtension.class)
 class OrderInventoryConsumerTest {
 

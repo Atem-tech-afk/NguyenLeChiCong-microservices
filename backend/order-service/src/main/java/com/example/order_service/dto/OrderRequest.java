@@ -7,6 +7,13 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
+/**
+ * DTO yêu cầu tạo mới đơn hàng.
+ *
+ * @param customerName tên khách hàng
+ * @param customerPhone số điện thoại khách hàng
+ * @param items danh sách các món đặt trong đơn hàng
+ */
 public record OrderRequest(
     @NotBlank(message = "Tên khách hàng không được để trống")
     String customerName,
