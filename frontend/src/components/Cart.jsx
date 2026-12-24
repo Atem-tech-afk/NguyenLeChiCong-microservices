@@ -1,5 +1,8 @@
 import { formatCurrency } from "../utils/format";
 
+/**
+ * Component hiển thị giỏ hàng, điều chỉnh số lượng món, nhập thông tin khách và gửi đơn đặt hàng.
+ */
 export default function Cart({
   items,
   customerName,

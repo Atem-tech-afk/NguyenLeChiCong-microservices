@@ -1,29 +1,42 @@
 import { useEffect, useState } from "react";
+import ConfirmModal from "../../components/ConfirmModal";
 import { orderService } from "../../services/orderService";
-import { extractApiError, formatCurrency, formatDateTime } from "../../utils/format";
+import {
+  extractApiError,
+  formatCurrency,
+  formatDateTime,
+  formatOrderStatus,
+  ORDER_STATUS_OPTIONS,
+} from "../../utils/format";
 
-const ORDER_STATUSES = [
-  "PENDING",
-  "BREWING_QUEUED",
-  "PREPARING",
-  "COMPLETED",
-  "PAID",
-  "CANCELLED",
-];
-
+/**
+ * Trang quản lý đơn hàng: tìm kiếm, lọc theo trạng thái, xem chi tiết và cập nhật trạng thái đơn.
+ */
 export default function OrderManagementPage() {
   const [orders, setOrders] = useState([]);
+  const [keyword, setKeyword] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (targetPage = page) => {
     try {
       setLoading(true);
       setError("");
-      const data = await orderService.getAll();
-      setOrders(data);
+      const data = await orderService.search({
+        keyword: keyword.trim() || undefined,
+        status: statusFilter || undefined,
+        page: targetPage,
+        size: 10,
+      });
+      setOrders(data.content || []);
+      setTotalPages(data.totalPages || 0);
     } catch (err) {
       setError(extractApiError(err, "Không thể tải danh sách đơn hàng."));
     } finally {
@@ -32,8 +45,14 @@ export default function OrderManagementPage() {
   };
 
   useEffect(() => {
-    fetchOrders();
-  }, []);
+    fetchOrders(page);
+  }, [page, statusFilter]);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    setPage(0);
+    fetchOrders(0);
+  };
 
   const handleStatusChange = async (orderId, newStatus) => {
     setError("");
@@ -44,25 +63,31 @@ export default function OrderManagementPage() {
       if (selectedOrder?.id === orderId) {
         setSelectedOrder(updated);
       }
-      setSuccess(`Đã cập nhật trạng thái đơn #${updated.orderCode} -> ${newStatus}`);
+      setSuccess(
+        `Đã cập nhật trạng thái đơn #${updated.orderCode} → ${formatOrderStatus(newStatus)}`
+      );
     } catch (err) {
       setError(extractApiError(err, "Không thể cập nhật trạng thái đơn hàng."));
     }
   };
 
-  const handleDelete = async (orderId) => {
-    if (!window.confirm("Bạn có chắc muốn xóa đơn hàng này?")) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     setError("");
     setSuccess("");
     try {
-      await orderService.remove(orderId);
-      setOrders((prev) => prev.filter((o) => o.id !== orderId));
-      if (selectedOrder?.id === orderId) {
+      setDeleting(true);
+      await orderService.remove(deleteTarget.id);
+      setOrders((prev) => prev.filter((o) => o.id !== deleteTarget.id));
+      if (selectedOrder?.id === deleteTarget.id) {
         setSelectedOrder(null);
       }
-      setSuccess("Đã xóa đơn hàng!");
+      setSuccess(`Đã xóa đơn hàng #${deleteTarget.orderCode}!`);
+      setDeleteTarget(null);
     } catch (err) {
       setError(extractApiError(err, "Không thể xóa đơn hàng."));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -70,13 +95,46 @@ export default function OrderManagementPage() {
     <div>
       <div className="page-header">
         <h1>Quản lý Đơn hàng</h1>
-        <button type="button" className="btn btn-outline" onClick={fetchOrders}>
+        <button type="button" className="btn btn-outline" onClick={() => fetchOrders(page)}>
           Làm mới
         </button>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
+
+      <form
+        onSubmit={handleSearch}
+        style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "16px" }}
+      >
+        <input
+          type="text"
+          className="form-control"
+          style={{ width: "240px" }}
+          placeholder="Tìm mã đơn, tên KH, SĐT..."
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+        />
+        <select
+          className="form-control"
+          style={{ width: "180px" }}
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="">Tất cả trạng thái</option>
+          {ORDER_STATUS_OPTIONS.map((st) => (
+            <option key={st.value} value={st.value}>
+              {st.label}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="btn btn-outline">
+          Tìm kiếm
+        </button>
+      </form>
 
       <div className="table-wrap" style={{ marginBottom: "24px" }}>
         <table>
@@ -121,9 +179,9 @@ export default function OrderManagementPage() {
                       value={order.status}
                       onChange={(e) => handleStatusChange(order.id, e.target.value)}
                     >
-                      {ORDER_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
+                      {ORDER_STATUS_OPTIONS.map((st) => (
+                        <option key={st.value} value={st.value}>
+                          {st.label}
                         </option>
                       ))}
                     </select>
@@ -139,7 +197,7 @@ export default function OrderManagementPage() {
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"
-                      onClick={() => handleDelete(order.id)}
+                      onClick={() => setDeleteTarget(order)}
                     >
                       Xóa
                     </button>
@@ -150,6 +208,30 @@ export default function OrderManagementPage() {
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <div style={{ display: "flex", gap: "8px", marginBottom: "20px", justifyContent: "center" }}>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            disabled={page <= 0}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            Trang trước
+          </button>
+          <span style={{ alignSelf: "center" }}>
+            Trang {page + 1} / {totalPages}
+          </span>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            disabled={page + 1 >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Trang sau
+          </button>
+        </div>
+      )}
 
       {selectedOrder && (
         <div className="card">
@@ -194,6 +276,20 @@ export default function OrderManagementPage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Xác nhận xóa đơn hàng"
+        message={
+          deleteTarget
+            ? `Bạn có chắc muốn xóa đơn hàng #${deleteTarget.orderCode}? Hành động này không thể hoàn tác.`
+            : ""
+        }
+        confirmText="Xóa đơn hàng"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

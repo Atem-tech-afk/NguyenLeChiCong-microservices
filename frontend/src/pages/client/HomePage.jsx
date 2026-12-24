@@ -1,48 +1,47 @@
 import { Link } from "react-router-dom";
 
+/**
+ * Trang chủ giới thiệu An Nhiên Coffee & Tea và điều hướng tới thực đơn hoặc trang quản trị.
+ */
 export default function HomePage() {
   return (
     <div>
       <section className="hero-card">
-        <h1>Chào mừng đến với Hệ thống Quán Cafe &amp; Trà sữa</h1>
+        <h1>An Nhiên Coffee &amp; Tea</h1>
         <p>
-          Ứng dụng minh họa kiến trúc Microservices (Menu Service &amp; Order
-          Service) giao tiếp đồng bộ qua RestClient và tích hợp giao diện ReactJS.
+          Hệ thống đặt món và quản lý bán hàng tại quầy. Chọn món nhanh chóng,
+          tính tiền tự động và theo dõi đơn hàng theo thời gian thực.
         </p>
-        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-          <Link to="/menu" className="btn btn-success">
-            Xem thực đơn &amp; Đặt món
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "4px" }}>
+          <Link to="/menu" className="btn btn-primary">
+            Mở thực đơn &amp; Đặt món
           </Link>
-          <Link
-            to="/admin"
-            className="btn btn-outline"
-            style={{ background: "rgba(255,255,255,0.12)", color: "#fff" }}
-          >
-            Vào trang Quản trị (Admin)
+          <Link to="/admin" className="btn btn-outline">
+            Vào trang Quản trị (POS)
           </Link>
         </div>
       </section>
 
       <section className="feature-grid">
-        <div className="card">
-          <h3>☕ Menu Service (8081)</h3>
-          <p style={{ color: "var(--text-muted)", marginTop: "8px" }}>
-            Quản lý danh mục (Categories) và thực đơn (Menu Items) với DTO,
-            Jakarta Validation và Exception Handling.
+        <div className="card feature-card">
+          <h3>☕ Cà Phê &amp; Đồ Uống</h3>
+          <p style={{ color: "var(--text-muted)", marginTop: "6px", fontSize: "0.92rem" }}>
+            Đầy đủ các món cà phê truyền thống, trà trái cây, trà sữa và bánh
+            ngọt kèm theo.
           </p>
         </div>
-        <div className="card">
-          <h3>🧾 Order Service (8082)</h3>
-          <p style={{ color: "var(--text-muted)", marginTop: "8px" }}>
-            Tiếp nhận đơn hàng, gọi Menu Service qua RestClient để lấy giá thực
-            tế, tính tổng tiền và lưu đơn hàng.
+        <div className="card feature-card">
+          <h3>🧾 Tạo Đơn Nhanh</h3>
+          <p style={{ color: "var(--text-muted)", marginTop: "6px", fontSize: "0.92rem" }}>
+            Thêm món vào giỏ hàng, điều chỉnh số lượng và xác nhận đơn chỉ trong
+            vài giây.
           </p>
         </div>
-        <div className="card">
-          <h3>⚛️ ReactJS Client &amp; Admin</h3>
-          <p style={{ color: "var(--text-muted)", marginTop: "8px" }}>
-            Giao diện khách hàng đặt món trực tiếp và giao diện quản trị CRUD
-            đầy đủ cho Danh mục, Món và Đơn hàng.
+        <div className="card feature-card">
+          <h3>📊 Quản Lý Tập Trung</h3>
+          <p style={{ color: "var(--text-muted)", marginTop: "6px", fontSize: "0.92rem" }}>
+            Theo dõi doanh thu, cập nhật thực đơn, tải ảnh món và xử lý trạng
+            thái đơn hàng dễ dàng.
           </p>
         </div>
       </section>

@@ -1,16 +1,21 @@
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import ConfirmModal from "../../components/ConfirmModal";
 import { categoryService } from "../../services/categoryService";
 import { extractApiError } from "../../utils/format";
 
+/**
+ * Trang quản lý danh mục món (xem danh sách, thêm mới, sửa và xóa danh mục).
+ */
 export default function CategoryManagementPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [categories, setCategories] = useState([]);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [success, setSuccess] = useState(location.state?.success || "");
 
   const fetchCategories = async () => {
     try {
@@ -29,53 +34,20 @@ export default function CategoryManagementPage() {
     fetchCategories();
   }, []);
 
-  const resetForm = () => {
-    setName("");
-    setDescription("");
-    setEditingId(null);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     setError("");
     setSuccess("");
     try {
-      setSubmitting(true);
-      const payload = { name: name.trim(), description: description.trim() };
-      if (editingId) {
-        await categoryService.update(editingId, payload);
-        setSuccess("Cập nhật danh mục thành công!");
-      } else {
-        await categoryService.create(payload);
-        setSuccess("Thêm danh mục thành công!");
-      }
-      resetForm();
-      await fetchCategories();
-    } catch (err) {
-      setError(extractApiError(err, "Không thể lưu danh mục."));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleEdit = (cat) => {
-    setEditingId(cat.id);
-    setName(cat.name || "");
-    setDescription(cat.description || "");
-    setError("");
-    setSuccess("");
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Bạn có chắc muốn xóa danh mục này?")) return;
-    setError("");
-    setSuccess("");
-    try {
-      await categoryService.remove(id);
-      setSuccess("Đã xóa danh mục!");
+      setDeleting(true);
+      await categoryService.remove(deleteTarget.id);
+      setSuccess(`Đã xóa danh mục "${deleteTarget.name}"!`);
+      setDeleteTarget(null);
       await fetchCategories();
     } catch (err) {
       setError(extractApiError(err, "Không thể xóa danh mục."));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -83,50 +55,17 @@ export default function CategoryManagementPage() {
     <div>
       <div className="page-header">
         <h1>Quản lý Danh mục</h1>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => navigate("/admin/categories/new")}
+        >
+          + Thêm danh mục mới
+        </button>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
-
-      <div className="card" style={{ marginBottom: "24px" }}>
-        <h3 style={{ marginBottom: "14px" }}>
-          {editingId ? `Cập nhật danh mục #${editingId}` : "Thêm danh mục mới"}
-        </h3>
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="catName">Tên danh mục *</label>
-            <input
-              id="catName"
-              type="text"
-              className="form-control"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="VD: Trà sữa, Cà phê..."
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="catDesc">Mô tả</label>
-            <input
-              id="catDesc"
-              type="text"
-              className="form-control"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Mô tả ngắn..."
-            />
-          </div>
-          <div style={{ display: "flex", gap: "10px" }}>
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? "Đang lưu..." : editingId ? "Lưu cập nhật" : "Thêm mới"}
-            </button>
-            {editingId && (
-              <button type="button" className="btn btn-outline" onClick={resetForm}>
-                Hủy
-              </button>
-            )}
-          </div>
-        </form>
-      </div>
 
       <div className="table-wrap">
         <table>
@@ -159,14 +98,14 @@ export default function CategoryManagementPage() {
                     <button
                       type="button"
                       className="btn btn-outline btn-sm"
-                      onClick={() => handleEdit(cat)}
+                      onClick={() => navigate(`/admin/categories/${cat.id}/edit`)}
                     >
                       Sửa
                     </button>
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"
-                      onClick={() => handleDelete(cat.id)}
+                      onClick={() => setDeleteTarget(cat)}
                     >
                       Xóa
                     </button>
@@ -177,6 +116,20 @@ export default function CategoryManagementPage() {
           </tbody>
         </table>
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Xác nhận xóa danh mục"
+        message={
+          deleteTarget
+            ? `Bạn có chắc muốn xóa danh mục "${deleteTarget.name}"? Hành động này không thể hoàn tác.`
+            : ""
+        }
+        confirmText="Xóa danh mục"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

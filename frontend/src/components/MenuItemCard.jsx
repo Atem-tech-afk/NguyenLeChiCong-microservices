@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { formatCurrency } from "../utils/format";
 
+/**
+ * Component thẻ món trong thực đơn, cho phép chọn số lượng và thêm vào giỏ hàng.
+ */
 export default function MenuItemCard({ item, onAddToCart }) {
   const [quantity, setQuantity] = useState(1);
 

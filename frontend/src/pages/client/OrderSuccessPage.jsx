@@ -1,6 +1,14 @@
 import { Link, useLocation } from "react-router-dom";
-import { formatCurrency, formatDateTime } from "../../utils/format";
+import {
+  formatCurrency,
+  formatDateTime,
+  formatOrderStatus,
+  getOrderStatusBadgeClass,
+} from "../../utils/format";
 
+/**
+ * Trang xác nhận đặt hàng thành công, hiển thị mã đơn, chi tiết món và tổng tiền.
+ */
 export default function OrderSuccessPage() {
   const location = useLocation();
   const order = location.state?.order;
@@ -22,8 +30,8 @@ export default function OrderSuccessPage() {
   return (
     <div className="card" style={{ maxWidth: "700px", margin: "0 auto" }}>
       <div className="alert alert-success">
-        <strong>Đặt hàng thành công!</strong> Đơn hàng của bạn đã được ghi nhận
-        qua Order Service.
+        <strong>Đặt hàng thành công!</strong> Cảm ơn bạn đã đặt món tại An Nhiên
+        Coffee &amp; Tea. Đơn hàng của bạn đang được chuẩn bị.
       </div>
 
       <h2 style={{ marginBottom: "14px" }}>Chi tiết đơn hàng #{order.orderCode}</h2>
@@ -42,7 +50,9 @@ export default function OrderSuccessPage() {
         </div>
         <div>
           <strong>Trạng thái:</strong>{" "}
-          <span className="badge badge-info">{order.status}</span>
+          <span className={`badge ${getOrderStatusBadgeClass(order.status)}`}>
+            {formatOrderStatus(order.status)}
+          </span>
         </div>
       </div>
 

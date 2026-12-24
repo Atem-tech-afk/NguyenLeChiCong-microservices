@@ -1,8 +1,11 @@
+/**
+ * Component chân trang hiển thị thông tin bản quyền và thương hiệu An Nhiên Coffee & Tea.
+ */
 export default function Footer() {
   return (
     <footer className="site-footer">
       <div className="container">
-        LTW3 - Lab 03 | Hệ thống Quản lý Quán Cafe / Trà sữa (Spring Boot Microservices + ReactJS)
+        © 2026 An Nhiên Coffee &amp; Tea — Hương vị cà phê &amp; trà sữa nguyên bản mỗi ngày.
       </div>
     </footer>
   );

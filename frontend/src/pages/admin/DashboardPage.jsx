@@ -3,8 +3,16 @@ import { Link } from "react-router-dom";
 import { categoryService } from "../../services/categoryService";
 import { menuItemService } from "../../services/menuItemService";
 import { orderService } from "../../services/orderService";
-import { extractApiError, formatCurrency } from "../../utils/format";
+import {
+  extractApiError,
+  formatCurrency,
+  formatOrderStatus,
+  getOrderStatusBadgeClass,
+} from "../../utils/format";
 
+/**
+ * Trang tổng quan quản trị hiển thị thống kê danh mục, thực đơn, đơn hàng, doanh thu và đơn gần nhất.
+ */
 export default function DashboardPage() {
   const [stats, setStats] = useState({
     categories: 0,
@@ -106,7 +114,9 @@ export default function DashboardPage() {
                     <td>{o.orderCode}</td>
                     <td>{o.customerName}</td>
                     <td>
-                      <span className="badge badge-info">{o.status}</span>
+                      <span className={`badge ${getOrderStatusBadgeClass(o.status)}`}>
+                        {formatOrderStatus(o.status)}
+                      </span>
                     </td>
                     <td>{formatCurrency(o.totalAmount)}</td>
                   </tr>

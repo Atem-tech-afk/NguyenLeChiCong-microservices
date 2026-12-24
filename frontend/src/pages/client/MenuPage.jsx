@@ -7,6 +7,9 @@ import { extractApiError } from "../../utils/format";
 import MenuItemCard from "../../components/MenuItemCard";
 import Cart from "../../components/Cart";
 
+/**
+ * Trang thực đơn khách hàng: tìm kiếm, lọc theo danh mục, thêm món vào giỏ và đặt hàng.
+ */
 export default function MenuPage() {
   const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
