@@ -1,0 +1,388 @@
+{
+  "info": {
+    "_postman_id": "21241100-9400-4000-8000-202612250001",
+    "name": "NguyenLeChiCong_2124110094_QuanLyQuanCaPhe_Lab05",
+    "description": "Bộ API Postman cho đồ án Quản lý Quán Cà Phê (7 Microservices - Lab 05) - Nguyễn Lê Chí Công (MSSV: 2124110094 - Lớp: CCQ2411C)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Quy trình nghiệp vụ (RestClient + RabbitMQ)",
+      "item": [
+        {
+          "name": "1. Tạo đơn hàng (RestClient menu-service + RabbitMQ trừ kho)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Nguyễn Văn An\",\n  \"customerPhone\": \"0901234567\",\n  \"items\": [\n    { \"menuItemId\": 1, \"quantity\": 2 },\n    { \"menuItemId\": 2, \"quantity\": 1 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/orders",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "orders"]
+            }
+          }
+        },
+        {
+          "name": "2. Hủy đơn hàng (RestClient payment & preparation + RabbitMQ hoàn kho)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/orders/3/cancel",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "orders", "3", "cancel"]
+            }
+          }
+        },
+        {
+          "name": "3. Gửi đơn sang pha chế (RestClient preparation-service)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/orders/3/send-to-preparation",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "orders", "3", "send-to-preparation"]
+            }
+          }
+        },
+        {
+          "name": "4. Thanh toán đơn hàng (RestClient payment-service)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"CASH\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/orders/3/pay",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "orders", "3", "pay"]
+            }
+          }
+        },
+        {
+          "name": "5. Lấy thông tin món từ menu-service (RestClient)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/orders/product/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "orders", "product", "1"]
+            }
+          }
+        },
+        {
+          "name": "6. Tra cứu khách hàng theo SĐT (RestClient customer-service)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/orders/customer-by-phone/0901234567",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "orders", "customer-by-phone", "0901234567"]
+            }
+          }
+        },
+        {
+          "name": "7. Test gửi message trừ tồn kho qua RabbitMQ",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 999,\n  \"orderCode\": \"ORD-TEST-999\",\n  \"items\": [\n    { \"ingredientId\": 1, \"menuItemId\": 1, \"itemName\": \"Cà Phê Đen Đá\", \"quantity\": 1 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/orders/inventory-test",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "orders", "inventory-test"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Quản lý Thực đơn - menu-service (8081)",
+      "item": [
+        {
+          "name": "Lấy danh sách danh mục",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8081/api/categories", "protocol": "http", "host": ["localhost"], "port": "8081", "path": ["api", "categories"] }
+          }
+        },
+        {
+          "name": "Thêm danh mục mới",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Trà Sữa Đặc Biệt\",\n  \"description\": \"Các món trà sữa signature\"\n}" },
+            "url": { "raw": "http://localhost:8081/api/categories", "protocol": "http", "host": ["localhost"], "port": "8081", "path": ["api", "categories"] }
+          }
+        },
+        {
+          "name": "Lấy danh sách món uống",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8081/api/menu-items", "protocol": "http", "host": ["localhost"], "port": "8081", "path": ["api", "menu-items"] }
+          }
+        },
+        {
+          "name": "Tìm kiếm & phân trang món uống",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/menu-items/search?keyword=Cà Phê&page=0&size=5",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "menu-items", "search"],
+              "query": [
+                { "key": "keyword", "value": "Cà Phê" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thêm món uống mới",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Cà Phê Muối\",\n  \"price\": 35000,\n  \"description\": \"Cà phê kem muối béo mặn hài hòa\",\n  \"isAvailable\": true,\n  \"categoryId\": 1\n}" },
+            "url": { "raw": "http://localhost:8081/api/menu-items", "protocol": "http", "host": ["localhost"], "port": "8081", "path": ["api", "menu-items"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Quản lý Đơn hàng - order-service (8082)",
+      "item": [
+        {
+          "name": "Lấy tất cả đơn hàng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8082/api/orders", "protocol": "http", "host": ["localhost"], "port": "8082", "path": ["api", "orders"] }
+          }
+        },
+        {
+          "name": "Tìm kiếm & phân trang đơn hàng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/orders/search?page=0&size=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "orders", "search"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Xem chi tiết đơn hàng theo ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8082/api/orders/1", "protocol": "http", "host": ["localhost"], "port": "8082", "path": ["api", "orders", "1"] }
+          }
+        },
+        {
+          "name": "Cập nhật trạng thái đơn hàng",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"COMPLETED\"\n}" },
+            "url": { "raw": "http://localhost:8082/api/orders/1/status", "protocol": "http", "host": ["localhost"], "port": "8082", "path": ["api", "orders", "1", "status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Quản lý Khách hàng - customer-service (8083)",
+      "item": [
+        {
+          "name": "Lấy danh sách khách hàng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8083/api/customers", "protocol": "http", "host": ["localhost"], "port": "8083", "path": ["api", "customers"] }
+          }
+        },
+        {
+          "name": "Tìm khách hàng theo số điện thoại",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8083/api/customers/phone/0901234567", "protocol": "http", "host": ["localhost"], "port": "8083", "path": ["api", "customers", "phone", "0901234567"] }
+          }
+        },
+        {
+          "name": "Thêm khách hàng mới",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Võ Minh Tuấn\",\n  \"phoneNumber\": \"0909888777\",\n  \"email\": \"tuan.vo@gmail.com\",\n  \"address\": \"Q.3, TP.HCM\"\n}" },
+            "url": { "raw": "http://localhost:8083/api/customers", "protocol": "http", "host": ["localhost"], "port": "8083", "path": ["api", "customers"] }
+          }
+        },
+        {
+          "name": "Cộng điểm tích lũy khách hàng",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"points\": 50\n}" },
+            "url": { "raw": "http://localhost:8083/api/customers/1/points", "protocol": "http", "host": ["localhost"], "port": "8083", "path": ["api", "customers", "1", "points"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Quản lý Kho nguyên liệu - inventory-service (8084)",
+      "item": [
+        {
+          "name": "Lấy danh sách nguyên liệu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8084/api/inventory/ingredients", "protocol": "http", "host": ["localhost"], "port": "8084", "path": ["api", "inventory", "ingredients"] }
+          }
+        },
+        {
+          "name": "Lấy danh sách nguyên liệu sắp hết hàng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8084/api/inventory/ingredients/low-stock", "protocol": "http", "host": ["localhost"], "port": "8084", "path": ["api", "inventory", "ingredients", "low-stock"] }
+          }
+        },
+        {
+          "name": "Nhập kho nguyên liệu",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"ingredientId\": 1,\n  \"quantity\": 10,\n  \"reason\": \"Nhập kho định kỳ\"\n}" },
+            "url": { "raw": "http://localhost:8084/api/inventory/import", "protocol": "http", "host": ["localhost"], "port": "8084", "path": ["api", "inventory", "import"] }
+          }
+        },
+        {
+          "name": "Xem lịch sử giao dịch kho",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8084/api/inventory/transactions", "protocol": "http", "host": ["localhost"], "port": "8084", "path": ["api", "inventory", "transactions"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Quản lý Pha chế - preparation-service (8085)",
+      "item": [
+        {
+          "name": "Lấy hàng đợi pha chế đang hoạt động",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8085/api/preparations/queue", "protocol": "http", "host": ["localhost"], "port": "8085", "path": ["api", "preparations", "queue"] }
+          }
+        },
+        {
+          "name": "Xem phiếu pha chế theo mã đơn hàng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8085/api/preparations/order/2", "protocol": "http", "host": ["localhost"], "port": "8085", "path": ["api", "preparations", "order", "2"] }
+          }
+        },
+        {
+          "name": "Cập nhật trạng thái phiếu pha chế",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"COMPLETED\"\n}" },
+            "url": { "raw": "http://localhost:8085/api/preparations/2/status", "protocol": "http", "host": ["localhost"], "port": "8085", "path": ["api", "preparations", "2", "status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Quản lý Thanh toán - payment-service (8086)",
+      "item": [
+        {
+          "name": "Lấy tất cả giao dịch thanh toán",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8086/api/payments", "protocol": "http", "host": ["localhost"], "port": "8086", "path": ["api", "payments"] }
+          }
+        },
+        {
+          "name": "Xem giao dịch thanh toán theo đơn hàng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8086/api/payments/order/1", "protocol": "http", "host": ["localhost"], "port": "8086", "path": ["api", "payments", "order", "1"] }
+          }
+        },
+        {
+          "name": "Xem lịch sử chốt ca",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8086/api/payments/shift/history", "protocol": "http", "host": ["localhost"], "port": "8086", "path": ["api", "payments", "shift", "history"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Quản lý Nhân viên - employee-service (8087)",
+      "item": [
+        {
+          "name": "Lấy danh sách nhân viên",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8087/api/employees", "protocol": "http", "host": ["localhost"], "port": "8087", "path": ["api", "employees"] }
+          }
+        },
+        {
+          "name": "Lấy danh sách ca làm việc",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8087/api/employees/shifts", "protocol": "http", "host": ["localhost"], "port": "8087", "path": ["api", "employees", "shifts"] }
+          }
+        }
+      ]
+    }
+  ]
+}
